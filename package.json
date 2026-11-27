@@ -1,0 +1,1 @@
+{"name":"grievo","version":"1.0.0","description":"Voice-first grievance preparation assistant for India's gig and unorganised workers","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"express":"^4.19.2"}}

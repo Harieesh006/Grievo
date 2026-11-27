@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Grievo</title>
+    <style>
+      :root {
+        --bg: #fbfaf6;
+        --fg: #16201c;
+        --mut: #55625d;
+        --pri: #0b5d4b;
+        --onpri: #fff;
+        --card: #eef2ee;
+        --warn: #ffe9a8;
+        --ok: #cdeed8;
+        --line: #c6d0ca;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111815;
+          --fg: #eef3f0;
+          --mut: #a9b7b1;
+          --pri: #6fd6b8;
+          --onpri: #08201a;
+          --card: #1b2622;
+          --warn: #5a4a10;
+          --ok: #18412b;
+          --line: #33443d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          18px/1.5 "Noto Sans Tamil",
+          "Noto Sans Devanagari",
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 16px 16px 90px;
+      }
+      h1 {
+        font-size: 30px;
+        margin: 8px 0 0;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 16px 0 8px;
+      }
+      .tag {
+        color: var(--mut);
+        margin: 0 0 12px;
+      }
+      .bar {
+        height: 6px;
+        background: var(--card);
+        border-radius: 3px;
+        margin: 10px 0;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--pri);
+        border-radius: 3px;
+      }
+      .safe {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--card);
+        border-top: 1px solid var(--line);
+        padding: 8px 14px;
+        font-size: 14px;
+        color: var(--mut);
+        text-align: center;
+      }
+      .badge {
+        display: inline-block;
+        background: var(--warn);
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 14px;
+      }
+      button {
+        font: inherit;
+        min-height: 52px;
+        padding: 10px 18px;
+        margin: 6px 6px 6px 0;
+        border-radius: 10px;
+        border: 2px solid var(--pri);
+        background: var(--bg);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      button.p {
+        background: var(--pri);
+        color: var(--onpri);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      button:focus-visible,
+      textarea:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--fg);
+        outline-offset: 2px;
+      }
+      textarea,
+      input[type="text"] {
+        width: 100%;
+        font: inherit;
+        padding: 12px;
+        border-radius: 10px;
+        border: 2px solid var(--line);
+        background: var(--bg);
+        color: var(--fg);
+      }
+      textarea {
+        min-height: 170px;
+      }
+      .card {
+        background: var(--card);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin: 10px 0;
+      }
+      .miss {
+        background: var(--warn);
+        padding: 0 6px;
+        border-radius: 4px;
+      }
+      .chg {
+        background: var(--ok);
+        padding: 0 6px;
+        border-radius: 4px;
+      }
+      .unclear {
+        text-decoration: underline wavy;
+      }
+      label.ck {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 6px 0;
+      }
+      label.ck input {
+        width: 24px;
+        height: 24px;
+        margin-top: 3px;
+      }
+      pre {
+        white-space: pre-wrap;
+        font: inherit;
+        margin: 0;
+      }
+      #report {
+        display: none;
+      }
+      @media print {
+        main > *:not(#report),
+        .safe {
+          display: none !important;
+        }
+        #report {
+          display: block;
+        }
+        body {
+          background: #fff;
+          color: #000;
+          font-size: 12pt;
+        }
+        .miss {
+          background: #eee;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Grievo</h1>
+      <p class="tag">Say it your way. File it the right way.</p>
+      <div class="bar"><i id="prog"></i></div>
+      <div id="app"></div>
+      <div id="report"></div>
+    </main>
+    <div class="safe">
+      Grievo gives no legal advice and sends nothing. You review and file everything
+      yourself.
+    </div>
+    <script>
+      const LANG = { en: "en-IN", ta: "ta-IN", hi: "hi-IN" };
+      const T = {
+        en: {
+          welcome:
+            "Hello, I'm Grievo. Tell me your problem in your own words. I send nothing without your OK.",
+          tell: "Tell me what happened.",
+          again:
+            "I couldn't hear that clearly. Please move somewhere quieter and say it again, slower, or type it.",
+          found: (n) => `I found ${n} problem${n > 1 ? "s" : ""}.`,
+          ok: "Did I understand correctly?",
+        },
+        ta: {
+          welcome:
+            "வணக்கம், நான் Grievo. உங்கள் பிரச்சனையை உங்கள் வார்த்தைகளில் சொல்லுங்கள். உங்கள் ஒப்புதல் இல்லாமல் எதையும் அனுப்ப மாட்டேன்.",
+          tell: "என்ன நடந்தது என்று சொல்லுங்கள்.",
+          again:
+            "தெளிவாகக் கேட்கவில்லை. அமைதியான இடத்தில் மெதுவாக மீண்டும் சொல்லுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.",
+          found: (n) => `${n} பிரச்சனைகளைக் கண்டேன்.`,
+          ok: "நான் சரியாகப் புரிந்துகொண்டேனா?",
+        },
+        hi: {
+          welcome:
+            "नमस्ते, मैं Grievo हूँ। अपनी समस्या अपने शब्दों में बताइए। आपकी अनुमति के बिना मैं कुछ नहीं भेजूँगा।",
+          tell: "बताइए क्या हुआ।",
+          again: "मुझे साफ़ सुनाई नहीं दिया। कृपया शांत जगह जाकर धीरे से दोबारा बोलें, या टाइप करें।",
+          found: (n) => `मुझे ${n} समस्याएँ मिलीं।`,
+          ok: "क्या मैंने सही समझा?",
+        },
+      };
+      const DEMO = {
+        tanglish:
+          "Naan delivery work panren. Last week accident aachu. En account block pannitanga. Payment-um innum varala. Documents submit panniyum response illa.",
+        hindi:
+          "मैं निर्माण स्थल पर मजदूरी करता हूँ। ठेकेदार ने तीन हफ्ते से मजदूरी नहीं दी। 12000 रुपये बाकी हैं।",
+      };
+      const EVID = {
+        work_accident: [
+          "Photos of injury or accident spot",
+          "Medical records or bills",
+          "Names of people who saw it",
+        ],
+        account_deactivation: [
+          "Screenshot of block message",
+          "Date and time of deactivation",
+          "Earlier chats with support",
+        ],
+        pending_payment: [
+          "Payment history or bank statement",
+          "Screenshots of pending earnings",
+          "Work records for the period",
+        ],
+        unauthorised_deduction: [
+          "Payout statement showing deduction",
+          "Screenshots of penalty notice",
+        ],
+        earlier_complaint: [
+          "Earlier complaint reference number",
+          "Replies or lack of reply (screenshots)",
+        ],
+        welfare_benefit: [
+          "Registration number and card",
+          "Application copy and receipts",
+        ],
+        other: ["Any papers or messages about the problem"],
+      };
+      const LBL = {
+        employer_or_platform: "Employer or platform",
+        date: "Date",
+        amount: "Amount (₹)",
+        complaint_reference: "Complaint reference",
+      };
+      let S,
+        PW = [];
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      const reset = () => {
+        S = {
+          step: 0,
+          lang: "en",
+          text: "",
+          issues: [],
+          wt: "unknown",
+          mode: "",
+          q: [],
+          qi: 0,
+          pending: null,
+          ev: {},
+          reviewed: false,
+          note: "",
+        };
+      };
+      reset();
+      function say(t) {
+        try {
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(t);
+          u.lang = LANG[S.lang];
+          speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+      const tr = (k) => T[S.lang][k];
+      const go = (n) => {
+        S.step = n;
+        S.note = "";
+        render();
+      };
+      function render() {
+        $("prog").style.width = ((S.step + 1) / 8) * 100 + "%";
+        const a = $("app");
+        const V = [start, story, readback, issues, followups, evidence, routes, draft][
+          S.step
+        ];
+        a.innerHTML = V();
+        const f = a.querySelector("[autofocus]");
+        if (f) f.focus();
+      }
+      function start() {
+        return `<h2>Choose your language</h2>
+${[
+  ["ta", "தமிழ்"],
+  ["hi", "हिन्दी"],
+  ["en", "English"],
+]
+  .map(
+    ([k, n]) =>
+      `<button class="${S.lang === k ? "p" : ""}" onclick="S.lang='${k}';render()">${n}</button>`,
+  )
+  .join("")}
+<div class="card"><b>What we store</b><br>Only what you say, in this browser session. Nothing is sent to any government portal. You can delete everything at the end.</div>
+<button class="p" onclick="say(tr('welcome'));go(1)">Start</button>`;
+      }
+      function story() {
+        return `<h2>${tr("tell")}</h2>
+<p class="tag">Speak with Wispr Flow into the box below, or type. Tamil, Hindi, English and mixed all work.</p>
+<textarea id="story" autofocus placeholder="…">${esc(S.text)}</textarea>
+<p class="miss" id="err" style="display:${S.note ? "block" : "none"}">${esc(S.note)}</p>
+<button class="p" onclick="submitStory()">Continue</button><br>
+<button onclick="S.text=DEMO.tanglish;render()">Load demo: Tanglish delivery worker</button>
+<button onclick="S.text=DEMO.hindi;render()">Load demo: Hindi construction worker</button>`;
+      }
+      function submitStory() {
+        const t = $("story").value.trim();
+        S.text = t;
+        if (t.split(/\s+/).filter(Boolean).length < 3) {
+          S.fails = (S.fails || 0) + 1;
+          S.note = tr("again") + (S.fails >= 2 ? " You can also type your account." : "");
+          say(tr("again"));
+          render();
+          return;
+        }
+        S.fails = 0;
+        say(t);
+        go(2);
+      }
+      function readback() {
+        return `<h2>${tr("ok")}</h2><div class="card"><pre>${esc(S.text)}</pre></div>
+<button class="p" onclick="analyze()">Yes</button><button onclick="go(1)">Fix it</button><button onclick="S.text='';go(1)">Say again</button>`;
+      }
+      async function analyze() {
+        $("app").innerHTML = "<p>Reading your account…</p>";
+        try {
+          const r = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ text: S.text }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw 0;
+          S.issues = d.issues;
+          S.wt = d.worker_type;
+          S.mode = d.mode;
+          PW = await (await fetch("/api/pathways")).json();
+          S.q = [];
+          S.issues.forEach((it, i) =>
+            it.missing_information.forEach((f) => S.q.push({ i, f })),
+          );
+          S.qi = 0;
+          say(T[S.lang].found(S.issues.length));
+          go(3);
+        } catch (e) {
+          S.note = tr("again");
+          go(1);
+        }
+      }
+      function issues() {
+        return `${S.mode === "demo" ? '<span class="badge">Demo mode: AI key not set</span>' : ""}
+<h2>${T[S.lang].found(S.issues.length)}</h2>
+${S.issues
+  .map(
+    (it) =>
+      `<div class="card"><b>${esc(it.summary)}</b><br>${Object.entries(it.known_facts)
+        .map(
+          ([k, v]) =>
+            `${LBL[k]}: ${v == null ? '<span class="miss">Missing</span>' : esc(v)}`,
+        )
+        .join("<br>")}</div>`,
+  )
+  .join("")}
+<button onclick="go(1)">Back</button><button class="p" onclick="S.qi=0;go(S.q.length?4:5)">Continue</button>`;
+      }
+      function followups() {
+        if (S.qi >= S.q.length) {
+          go(5);
+          return "";
+        }
+        const { i, f } = S.q[S.qi],
+          it = S.issues[i];
+        if (S.pending) {
+          const p = S.pending;
+          let warn = "";
+          if (f === "amount" && (+p.v < 100 || +p.v > 100000))
+            warn = `<p class="miss">That looks unusual. Did you say ${esc(p.v)}?</p>`;
+          const msg = `${LBL[f]}: ${p.v}. Correct?`;
+          setTimeout(() => say(msg), 50);
+          return `<h2>Check this</h2><div class="card">${esc(it.summary)}<br><b>${esc(msg)}</b></div>${warn}
+  <button class="p" onclick="confirmAns(true)">Yes</button><button onclick="confirmAns(false)">No, change it</button>`;
+        }
+        const q = `For "${it.summary}": what is the ${LBL[f] || f}?`;
+        return `<h2>Question ${S.qi + 1} of ${S.q.length}</h2><div class="card">${esc(q)}</div>
+ <button onclick="say(${JSON.stringify(q)})">Read aloud</button>
+ <input type="text" id="ans" autofocus placeholder="Speak or type your answer">
+ <p class="miss" style="display:${S.note ? "block" : "none"}">${esc(S.note)}</p>
+ <button class="p" onclick="answer()">Next</button><button onclick="skipQ()">I don't know</button>`;
+      }
+      function answer() {
+        let v = $("ans").value.trim();
+        if (!v) return;
+        const { f } = S.q[S.qi];
+        if (f === "amount") {
+          const m = v.replace(/,/g, "").match(/\d+/);
+          if (!m) {
+            S.note = "Please say the amount as a number.";
+            render();
+            return;
+          }
+          v = m[0];
+        }
+        S.pending = { v };
+        render();
+      }
+      function confirmAns(yes) {
+        if (yes) {
+          const { i, f } = S.q[S.qi];
+          const k = f === "complaint_reference" ? null : f;
+          if (k) S.issues[i].known_facts[k] = S.pending.v;
+          else S.issues[i].known_facts.complaint_reference = S.pending.v;
+          S.issues[i].missing_information = S.issues[i].missing_information.filter(
+            (x) => x !== f,
+          );
+          S.qi++;
+        }
+        S.pending = null;
+        render();
+      }
+      function skipQ() {
+        S.qi++;
+        render();
+      }
+      function evidence() {
+        return `<h2>Evidence to gather</h2>${S.issues
+          .map(
+            (it, i) => `<div class="card"><b>${esc(it.summary)}</b>
+ ${(EVID[it.category] || EVID.other).map((e, j) => `<label class="ck"><input type="checkbox" ${S.ev[i + "_" + j] ? "checked" : ""} onchange="S.ev['${i}_${j}']=this.checked">${esc(e)}</label>`).join("")}</div>`,
+          )
+          .join("")}
+<button class="p" onclick="go(6)">Continue</button>`;
+      }
+      function routesFor(it) {
+        return PW.filter(
+          (p) =>
+            p.applies_to.includes(it.category) &&
+            (S.wt === "unknown" || p.worker_types.includes(S.wt)),
+        );
+      }
+      function routes() {
+        const out = S.issues
+          .map((it) => {
+            const r = routesFor(it);
+            return (
+              `<div class="card"><b>${esc(it.summary)}</b>` +
+              (r.length
+                ? r
+                    .map(
+                      (p) =>
+                        `<p>This may belong to: <b>${esc(p.name)}</b><br>You will need: ${esc(p.required_fields.join(", "))}<br>Source: ${esc(p.source_name)}. Last verified: ${esc(p.last_verified)}.</p>`,
+                    )
+                    .join("") + '<p class="tag">Please confirm with a caseworker.</p>'
+                : `<p class="miss">I'm not sure. Please speak to a union or caseworker.</p>`) +
+              "</div>"
+            );
+          })
+          .join("");
+        return `<h2>Possible routes</h2>${out}<button class="p" onclick="go(7)">Continue</button>`;
+      }
+      function draftText(it, html) {
+        const m = (v) =>
+          v == null
+            ? html
+              ? '<span class="miss">MISSING</span>'
+              : "MISSING"
+            : html
+              ? `<span class="${S.changed && S.changed.includes(v) ? "chg" : ""}">${esc(v)}</span>`
+              : esc(v);
+        const k = it.known_facts;
+        return (
+          `Issue: ${esc(it.summary)}\nEmployer or platform: ${m(k.employer_or_platform)}\nDate: ${m(k.date)}\nAmount (₹): ${m(k.amount)}` +
+          (k.complaint_reference
+            ? `\nEarlier complaint ref: ${m(k.complaint_reference)}`
+            : "")
+        );
+      }
+      function draft() {
+        return `<h2>Review your draft</h2>${S.issues.map((it) => `<div class="card"><pre>${draftText(it, true)}</pre></div>`).join("")}
+<h2>Correct by voice</h2><p class="tag">Example: "the pending amount is 4000, not 400" or "platform is Swiggy"</p>
+<input type="text" id="fix" autofocus placeholder="Speak or type a correction"><p class="${S.note.startsWith("Changed") ? "chg" : "miss"}" style="display:${S.note ? "block" : "none"}">${esc(S.note)}</p>
+<button onclick="fixIt()">Apply correction</button>
+<label class="ck"><input type="checkbox" ${S.reviewed ? "checked" : ""} onchange="S.reviewed=this.checked;$('exp').disabled=!this.checked">I have reviewed this draft</label>
+<button class="p" id="exp" ${S.reviewed ? "" : "disabled"} onclick="exportPdf()">Save as PDF</button>
+<button onclick="if(confirm('Delete everything?')){reset();render();}">Delete all my data</button>`;
+      }
+      function fixIt() {
+        const t = $("fix").value.trim();
+        if (!t) return;
+        let m = t
+          .replace(/,/g, "")
+          .match(/(\d+)\s*(?:,|\.)?\s*(?:not|illa|nahi|नहीं)\s*(\d+)/i);
+        if (m) {
+          const it =
+            S.issues.find((x) => x.known_facts.amount === m[2]) ||
+            S.issues.find((x) => x.known_facts.amount != null);
+          if (it) {
+            const old = it.known_facts.amount;
+            it.known_facts.amount = m[1];
+            S.changed = [m[1]];
+            S.note = `Changed amount from ${old} to ${m[1]}.`;
+            say(S.note);
+            render();
+            return;
+          }
+        }
+        m = t.match(
+          /(?:platform|company|employer)\s*(?:is|=|:)?\s*([A-Za-z][\w ]{1,30})/i,
+        );
+        if (m) {
+          S.issues.forEach((it) => {
+            if (it.known_facts.employer_or_platform == null || true)
+              it.known_facts.employer_or_platform = m[1].trim();
+          });
+          S.changed = [m[1].trim()];
+          S.note = `Changed employer or platform to ${m[1].trim()}.`;
+          say(S.note);
+          render();
+          return;
+        }
+        S.note =
+          "I couldn't understand that correction. Try: the amount is 4000, not 400.";
+        render();
+      }
+      function exportPdf() {
+        $("report").innerHTML =
+          `<h1>Grievo grievance preparation</h1><p>Prepared by the worker. Not submitted. Not legal advice.</p><h2>Original account</h2><pre>${esc(S.text)}</pre>
+ ${S.issues
+   .map(
+     (it, i) =>
+       `<h2>${esc(it.summary)}</h2><pre>${draftText(it, true)}</pre><p><b>Evidence checklist</b></p><ul>${(EVID[it.category] || EVID.other).map((e, j) => `<li>${S.ev[i + "_" + j] ? "[x]" : "[ ]"} ${esc(e)}</li>`).join("")}</ul><p><b>Possible routes</b></p><ul>${
+         routesFor(it)
+           .map(
+             (p) =>
+               `<li>${esc(p.name)} (Source: ${esc(p.source_name)}; last verified: ${esc(p.last_verified)})</li>`,
+           )
+           .join("") || "<li>Not sure. Speak to a union or caseworker.</li>"
+       }</ul>`,
+   )
+   .join("")}`;
+        say("Your file is ready. You file it yourself.");
+        window.print();
+      }
+      render();
+    </script>
+  </body>
+</html>

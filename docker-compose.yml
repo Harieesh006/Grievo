@@ -1,0 +1,8 @@
+services:
+  grievo:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-claude-sonnet-5-5}
